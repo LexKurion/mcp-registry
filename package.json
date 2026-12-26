@@ -4,7 +4,7 @@
   "description": "Local approved catalog and auditable policy for MCP servers",
   "type": "module",
   "license": "MIT",
-  "author": "LexKurion <contact@lexkurion.co>",
+  "author": "LexKurion <contact@lexkurion.com>",
   "homepage": "https://lexkurion.com",
   "repository": {
     "type": "git",
