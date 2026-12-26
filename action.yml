@@ -1,0 +1,41 @@
+name: "MCP Registry Policy Gate"
+description: "Verify an MCP server is approved and enforce declared permission policies against your local SQLite registry in CI."
+author: "LexKurion"
+branding:
+  icon: "check-square"
+  color: "blue"
+
+inputs:
+  server:
+    description: "ID of the MCP server to verify"
+    required: true
+  permissions:
+    description: "Comma-separated permissions requested (e.g. resources:read,tools:search)"
+    required: true
+  db:
+    description: "Path to the MCP Registry SQLite database"
+    required: false
+    default: ".mcp-registry/catalog.sqlite"
+  policy:
+    description: "Optional path to a JSON permission policy file"
+    required: false
+    default: ""
+
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "24"
+    - name: Run mcp-registry check
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_SERVER: ${{ inputs.server }}
+        INPUT_PERMISSIONS: ${{ inputs.permissions }}
+        INPUT_DB: ${{ inputs.db }}
+        INPUT_POLICY: ${{ inputs.policy }}
+      run: |
+        ARGS=(check "$INPUT_SERVER" --permissions "$INPUT_PERMISSIONS" --db "$INPUT_DB" --json)
+        if [ -n "$INPUT_POLICY" ]; then ARGS+=(--policy "$INPUT_POLICY"); fi
+        node "$ACTION_PATH/bin/mcp-registry.ts" "${ARGS[@]}"
