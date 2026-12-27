@@ -41,10 +41,12 @@ function validateServer(server: ServerDefinition): void {
   }
   const executableFields = [server.command, server.url, ...(server.args ?? [])].filter((value): value is string => Boolean(value));
   if (executableFields.some(value =>
-    /^https?:\/\/[^/@\s]+:[^/@\s]+@/i.test(value)
+    /[a-z][a-z0-9+.-]*:\/\/[^/@\s:]*:(?!(?:\$\{[A-Za-z_]\w*\}|\$[A-Za-z_]\w*)@)[^/@\s]+@/i.test(value)
     ||
     /(?:password|token|secret|api[_-]?key|credential)\s*=\s*(?!\$\{?[A-Z_][A-Z0-9_]*\}?|env:[A-Z_])[^\s&]+/i.test(value)
-    || /\b(?:Bearer\s+\S+|sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})\b/.test(value)
+    || /\b(?:Bearer\s+(?!\$\{?[A-Za-z_])\S+|sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|(?:xox[abeprs]|xapp)-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16})\b/.test(value)
+  ) || (server.args ?? []).some((value, i, args) =>
+    /^--(?:token|password|secret|api[_-]?key)$/i.test(value) && !/^(?:$|-|\$\{?[A-Za-z_]|env:|secret:\/\/)/.test(args[i + 1] ?? "")
   )) {
     throw new Error("Server command, arguments, and URL cannot contain plaintext credentials; use credentialRefs");
   }
@@ -58,7 +60,7 @@ export class McpRegistry {
     this.auditPath = auditPath;
     if (dbPath !== ":memory:") mkdirSync(dirname(dbPath), { recursive: true });
     mkdirSync(dirname(auditPath), { recursive: true });
-    this.db = new DatabaseSync(dbPath);
+    this.db = new DatabaseSync(dbPath, { timeout: 5000 });
     this.allowed = policy.allowedPermissions ? new Set(policy.allowedPermissions) : undefined;
     this.db.exec(`CREATE TABLE IF NOT EXISTS servers (
       id TEXT PRIMARY KEY, definition TEXT NOT NULL, approved INTEGER NOT NULL DEFAULT 0,
